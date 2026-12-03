@@ -31,6 +31,17 @@ def test_every_level_is_rectangular_and_solvable():
         seen = reachable(level)
         assert (keys[0].x, keys[0].y) in seen
         assert (exits[0].x, exits[0].y) in seen
+        for item in level.items:
+            assert (item.x, item.y) in seen
+        for enemy in level.enemies:
+            assert (enemy.x, enemy.y) in seen
+
+
+def test_levels_are_four_times_original_area():
+    expected_sizes = [(60, 24), (72, 28), (80, 32)]
+    for i, (exp_w, exp_h) in enumerate(expected_sizes):
+        level = load_level(i)
+        assert (level.width, level.height) == (exp_w, exp_h)
 
 
 def test_level_without_player_raises_value_error(tmp_path, monkeypatch):
