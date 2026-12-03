@@ -21,19 +21,19 @@ Navigate through dangerous dungeons, avoid or outsmart patrolling enemies, evade
 | **`ENTER`** | Advance Level / Return to Menu | Level Complete / Game Over / Victory |
 
 ### Map Symbols
-| Symbol | Entity | Description |
-| :---: | :--- | :--- |
-| `@` | **Player** | Your character (Green `@`). Starts with 3 HP. |
-| `#` | **Wall** | Impassable stone walls blocking movement. |
-| ` ` | **Floor** | Walkable open dungeon corridors. |
-| `$` | **Coin** | Treasure item awarding **+10 Score**. |
-| `K` | **Key** | Required to unlock the dungeon exit gate. |
-| `X` | **Exit** | Level exit. Locked until Key `K` is collected. |
-| `T` / `^` | **Trap** | Deals 1 damage to player upon stepping on it (has 1s cooldown). |
-| `E` | **Patrol Enemy (H)** | Enemy patrolling horizontally left-to-right. |
-| `V` | **Patrol Enemy (V)** | Enemy patrolling vertically up-and-down. |
-| `R` | **Random Enemy** | Enemy moving unpredictably in random directions. |
-| `C` | **Chaser Enemy** | Aggressive enemy actively hunting down the player. |
+| Map File | Rendered Icon | Entity | Description |
+| :---: | :---: | :--- | :--- |
+| `@` | `☻` | **Player** | Your character (Green `☻`). Starts with 3 HP. |
+| `#` | `▓` | **Wall** | Impassable stone walls blocking movement. |
+| ` ` | ` ` | **Floor** | Walkable open dungeon corridors. |
+| `$` | `●` | **Coin** | Treasure item awarding **+10 Score**. |
+| `K` | `★` | **Key** | Required to unlock the dungeon exit gate. |
+| `X` | `⌂` | **Exit** | Level exit. Locked until Key `★` is collected. |
+| `T` | `▲` | **Trap** | Deals 1 damage to player upon stepping on it (has 1s cooldown). |
+| `E` | `↔` | **Patrol Enemy (H)** | Enemy patrolling horizontally left-to-right. |
+| `V` | `↕` | **Patrol Enemy (V)** | Enemy patrolling vertically up-and-down. |
+| `R` | `☼` | **Random Enemy** | Enemy moving unpredictably in random directions. |
+| `C` | `♠` | **Chaser Enemy** | Aggressive enemy actively hunting down the player. |
 
 ---
 
