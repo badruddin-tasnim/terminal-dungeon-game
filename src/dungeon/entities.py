@@ -21,7 +21,7 @@ class Player(Entity):
     MAX_HEALTH = 3
 
     def __init__(self, x=0, y=0):
-        super().__init__(x, y, "@", "player")
+        super().__init__(x, y, "☻", "player")
         self.health = self.MAX_HEALTH
         self.score = 0
         self.has_key = False
@@ -45,9 +45,16 @@ class Player(Entity):
 
 class Enemy(Entity):
     kind = "enemy"
+    ICONS = {
+        "patrol_h": "↔",
+        "patrol_v": "↕",
+        "random": "☼",
+        "chase": "♠",
+    }
 
     def __init__(self, x, y, behavior="patrol_h"):
-        super().__init__(x, y, "E", "enemy")
+        char = self.ICONS.get(behavior, "♠")
+        super().__init__(x, y, char, "enemy")
         self.behavior = behavior  # patrol_h, patrol_v, random, chase
         self.dx, self.dy = (0, 1) if behavior == "patrol_v" else (1, 0)
 
@@ -79,25 +86,25 @@ class Key(Entity):
     kind = "key"
 
     def __init__(self, x, y):
-        super().__init__(x, y, "K", "key")
+        super().__init__(x, y, "★", "key")
 
 
 class Coin(Entity):
     kind = "coin"
 
     def __init__(self, x, y):
-        super().__init__(x, y, "$", "coin")
+        super().__init__(x, y, "●", "coin")
 
 
 class Trap(Entity):
     kind = "trap"
 
     def __init__(self, x, y):
-        super().__init__(x, y, "^", "trap")
+        super().__init__(x, y, "▲", "trap")
 
 
 class Exit(Entity):
     kind = "exit"
 
     def __init__(self, x, y):
-        super().__init__(x, y, "X", "exit")
+        super().__init__(x, y, "⌂", "exit")

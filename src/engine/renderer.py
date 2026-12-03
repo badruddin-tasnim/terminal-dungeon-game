@@ -4,6 +4,8 @@ import curses
 from typing import Any
 
 
+WALL_ICON = "▓"
+
 COLOR_MAP: dict[str, int] = {
     "text": curses.COLOR_WHITE,
     "wall": curses.COLOR_BLUE,
@@ -15,6 +17,8 @@ COLOR_MAP: dict[str, int] = {
     "exit": curses.COLOR_CYAN,
     "title": curses.COLOR_CYAN,
 }
+
+BOLD_COLORS = {"player", "enemy", "key", "coin", "trap", "exit", "title"}
 
 
 class Renderer:
@@ -56,15 +60,16 @@ class Renderer:
             bg = -1 if use_default else curses.COLOR_BLACK
 
             for pair_id, (name, fg) in enumerate(COLOR_MAP.items(), start=1):
+                extra = curses.A_BOLD if name in BOLD_COLORS else 0
                 try:
                     curses.init_pair(pair_id, fg, bg)
-                    self.colors[name] = curses.color_pair(pair_id)
+                    self.colors[name] = curses.color_pair(pair_id) | extra
                 except curses.error:
                     try:
                         curses.init_pair(pair_id, fg, curses.COLOR_BLACK)
-                        self.colors[name] = curses.color_pair(pair_id)
+                        self.colors[name] = curses.color_pair(pair_id) | extra
                     except curses.error:
-                        self.colors[name] = curses.A_NORMAL
+                        self.colors[name] = curses.A_NORMAL | extra
         else:
             for name in COLOR_MAP:
                 self.colors[name] = curses.A_NORMAL
@@ -101,21 +106,36 @@ class Renderer:
         x = max(0, (width - len(str(text))) // 2)
         self.put(x, y, text, color)
 
-    def draw_level(self, level: Any) -> None:
-        """Draw every row of level.grid with ONE put() call per row, then living items and enemies."""
-        for y, row in enumerate(level.grid):
-            line = "".join(row) if isinstance(row, (list, tuple)) else str(row)
-            self.put(0, y, line, color="wall")
+    def draw_level(
+        self,
+        level: Any,
+        cam_x: int = 0,
+        cam_y: int = 0,
+        view_w: int | None = None,
+        view_h: int | None = None,
+    ) -> None:
+        """Draw the visible viewport of level.grid, then living items and enemies."""
+        max_w = level.width if view_w is None else min(view_w, max(0, level.width - cam_x))
+        max_h = level.height if view_h is None else min(view_h, max(0, level.height - cam_y))
+
+        for sy in range(max_h):
+            row = level.grid[cam_y + sy]
+            row_slice = row[cam_x : cam_x + max_w]
+            line = "".join(WALL_ICON if ch == "#" else ch for ch in row_slice)
+            self.put(0, sy, line, color="wall")
 
         items = getattr(level, "items", []) or []
         enemies = getattr(level, "enemies", []) or []
         for entity in items + enemies:
             if getattr(entity, "alive", False):
-                self.put(entity.x, entity.y, entity.char, color=entity.color)
+                sx = entity.x - cam_x
+                sy = entity.y - cam_y
+                if 0 <= sx < max_w and 0 <= sy < max_h:
+                    self.put(sx, sy, entity.char, color=entity.color)
 
-    def draw_player(self, player: Any) -> None:
+    def draw_player(self, player: Any, cam_x: int = 0, cam_y: int = 0) -> None:
         """Draw the player entity using its coordinates, character, and color."""
-        char = getattr(player, "char", "@")
+        char = getattr(player, "char", "☻")
         color = getattr(player, "color", "player")
-        self.put(player.x, player.y, char, color=color)
+        self.put(player.x - cam_x, player.y - cam_y, char, color=color)
 
