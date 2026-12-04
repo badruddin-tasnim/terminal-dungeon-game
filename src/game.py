@@ -96,26 +96,26 @@ class Game:
     def on_coin(self, score: int = 0) -> None:
         """Handle coin collection event."""
         log.info("Coin collected")
-        self.message = "+10 gold"
+        self.message = "+10 gold (●)!"
 
     def on_key(self) -> None:
         """Handle key collection event."""
         log.info("Key collected")
-        self.message = "Key found"
+        self.message = "Key (★) found! Now reach the Exit (⌂)."
 
     def on_trap(self, health: int = 0) -> None:
         """Handle trap trigger event."""
         log.info("Trap triggered")
-        self.message = "Trap"
+        self.message = "Ouch! Hit a spike trap (▲)!"
 
     def on_enemy_hit(self, health: int = 0) -> None:
         """Handle enemy collision/hit event."""
         log.info("Enemy hit")
-        self.message = "Enemy hit"
+        self.message = "An enemy hit you!"
 
     def on_exit_locked(self) -> None:
         """Handle exit locked event."""
-        self.message = "Exit locked"
+        self.message = "Exit (⌂) is locked! Find the Key (★) first."
 
     def on_level_complete(self) -> None:
         """Handle level complete event."""
@@ -130,7 +130,7 @@ class Game:
     def new_game(self) -> None:
         """Initialize a fresh game session starting at level 0."""
         self.start_level(0, reset_player=True)
-        self.message = "Explore the dungeon! Find the Key (K) and reach the Exit (X)."
+        self.message = "Explore the dungeon! Find the Key (★) and reach the Exit (⌂)."
 
     def continue_game(self) -> None:
         """Load saved game, restore player state, and resume at saved level."""
@@ -153,6 +153,7 @@ class Game:
         self.tick = 0
         if hasattr(self, "player") and self.player is not None:
             self.player.hit_cooldown = 0
+        self.message = f"Level {self.level.number}: Find the Key (★) and reach the Exit (⌂)."
         save_manager.save_game(self.current_level_index, self.player.health, self.player.score)
 
     def load_level(self, index: int, reset_player: bool = False) -> None:
@@ -185,9 +186,18 @@ class Game:
         log.info("Game stopped")
 
     def is_terminal_too_small(self) -> bool:
-        """Check if terminal dimensions cannot hold the level map and UI lines."""
+        """Check if terminal dimensions are below the minimum playable size."""
         w, h = self.renderer.size()
-        return w < self.level.width or h < self.level.height + 2
+        return w < 30 or h < 10
+
+    def get_viewport(self) -> tuple[int, int, int, int]:
+        """Compute camera origin (cam_x, cam_y) and viewport size (view_w, view_h)."""
+        term_w, term_h = self.renderer.size()
+        view_w = min(term_w, self.level.width)
+        view_h = min(max(1, term_h - 2), self.level.height)
+        cam_x = max(0, min(self.player.x - view_w // 2, self.level.width - view_w))
+        cam_y = max(0, min(self.player.y - view_h // 2, self.level.height - view_h))
+        return cam_x, cam_y, view_w, view_h
 
     def draw(self) -> None:
         """Render frame using current state handler or display size warning."""
@@ -295,31 +305,45 @@ class Game:
             if save_manager.load_game() is not None
             else "2  Continue (no save)"
         )
-        self.renderer.put_center(h // 2 - 3, "=== DUNGEON ESCAPE ===", color="title")
-        self.renderer.put_center(h // 2 - 1, "1. New Game", color="text")
-        self.renderer.put_center(h // 2, continue_text, color="text")
-        self.renderer.put_center(h // 2 + 1, "3. Quit", color="text")
+        self.renderer.put_center(h // 2 - 4, "=== DUNGEON ESCAPE ===", color="title")
+        self.renderer.put_center(h // 2 - 2, "1. New Game", color="text")
+        self.renderer.put_center(h // 2 - 1, continue_text, color="text")
+        self.renderer.put_center(h // 2, "3. Quit", color="text")
         self.renderer.put_center(
-            h // 2 + 3, "Press 1 to start, 2 to continue, 3 or Q to quit", color="text"
+            h // 2 + 2, "Press 1 to start, 2 to continue, 3 or Q to quit", color="text"
+        )
+        self.renderer.put_center(
+            h // 2 + 4,
+            "☻ You | ● Coin | ★ Key | ▲ Trap | ⌂ Exit | ↔ ↕ ☼ ♠ Enemies",
+            color="title",
         )
 
     def draw_playing(self) -> None:
-        """Render the active game map, player, status line, and message line."""
-        self.renderer.draw_level(self.level)
-        self.renderer.draw_player(self.player)
+        """Render the active game viewport, player, status line, and message line."""
+        term_w, _ = self.renderer.size()
+        cam_x, cam_y, view_w, view_h = self.get_viewport()
+        self.renderer.draw_level(self.level, cam_x, cam_y, view_w, view_h)
+        self.renderer.draw_player(self.player, cam_x, cam_y)
 
-        # Status line under the map
-        status = f"HP: {self.player.health}/{self.player.MAX_HEALTH} | Score: {self.player.score} | Keys: {1 if self.player.has_key else 0} | Level {self.level.number}"
-        self.renderer.put(0, self.level.height, status, color="text")
+        # Status line under the map viewport
+        hearts = "♥" * max(0, self.player.health)
+        key_state = "★ Yes" if self.player.has_key else "★ No"
+        status = (
+            f"HP: {hearts} ({self.player.health}/{self.player.MAX_HEALTH}) | "
+            f"● Score: {self.player.score} | {key_state} | "
+            f"Level {self.level.number}/{count_levels()}"
+        )
+        self.renderer.put(0, view_h, status[: max(1, term_w - 1)], color="text")
 
         # Message line under the status line
         msg = self.message or "Move: WASD/Arrows | P: Pause | Q: Quit"
-        self.renderer.put(0, self.level.height + 1, msg, color="text")
+        self.renderer.put(0, view_h + 1, msg[: max(1, term_w - 1)], color="text")
 
     def draw_paused(self) -> None:
-        """Render pause overlay atop the level map."""
-        self.renderer.draw_level(self.level)
-        self.renderer.draw_player(self.player)
+        """Render pause overlay atop the level viewport."""
+        cam_x, cam_y, view_w, view_h = self.get_viewport()
+        self.renderer.draw_level(self.level, cam_x, cam_y, view_w, view_h)
+        self.renderer.draw_player(self.player, cam_x, cam_y)
 
         _, h = self.renderer.size()
         self.renderer.put_center(h // 2 - 1, "=== PAUSED ===", color="title")
